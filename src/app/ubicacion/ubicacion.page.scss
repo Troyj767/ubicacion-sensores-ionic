@@ -1,0 +1,28 @@
+.ubi-intro { margin-bottom: 16px; }
+.ubi-intro h1 { margin: 0; color: #fffaf3; font-size: clamp(24px, 4vw, 32px); font-weight: 500; }
+.ubi-intro p, .ubi-card p, .ubi-card li { color: #bdb1a2; line-height: 1.6; }
+
+.ubi-card { margin: 0 0 16px; border-left: 5px solid #8eb6e2; }
+.ubi-card ion-card-content { padding: 18px 20px; }
+.ubi-card h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: #f2ebe1; font-size: 18px; font-weight: 600; }
+.ubi-card h2 ion-icon { color: #c4dcf8; font-size: 22px; }
+.ubi-card.error { border-color: #a36a32; border-left-color: #f0a24f; background: linear-gradient(105deg, #4a301f, #302820); }
+.ubi-card.dentro { border-left-color: #7fc79a; }
+.ubi-card.fuera { border-left-color: #e0675a; }
+
+.datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 0 0 12px; }
+.datos div { padding: 10px 12px; border-radius: 10px; background: #211e1a; }
+.datos dt { color: #8f8577; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.datos dd { margin: 4px 0 0; color: #fffaf3; font-size: 16px; font-weight: 600; word-break: break-word; }
+
+.nota { margin: 8px 0 12px; font-size: 12px; }
+.nota.aviso { color: #f0c27b; }
+.mapa { height: 320px; border-radius: 12px; overflow: hidden; border: 1px solid #403931; background: #1a1713; z-index: 0; }
+
+.fila-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.veredicto { margin: 4px 0 10px; font-size: 20px; font-weight: 700; color: #f2ebe1; }
+.dentro .veredicto { color: #7fc79a; }
+.fuera .veredicto { color: #ff8a7a; }
+.veredicto.mueve { color: #f0a24f; }
+.eventos { margin: 10px 0 0; padding-left: 18px; font-size: 12px; }
+ion-range { --bar-background: #403931; --bar-background-active: #f28c28; --knob-background: #f28c28; color: #f2ebe1; padding: 0; }

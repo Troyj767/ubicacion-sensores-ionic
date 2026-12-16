@@ -1,0 +1,153 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Ubicación y sensores</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="app-content ubi-page">
+  <section class="ubi-intro">
+    <h1>Ubicación, mapa y sensores</h1>
+    <p>Posición real del dispositivo (GPS), mapa con OpenStreetMap, rastreo continuo, geocerca con Haversine y acelerómetro.</p>
+  </section>
+
+  <!-- 1. Ubicación actual -->
+  <ion-card class="ubi-card">
+    <ion-card-content>
+      <h2><ion-icon name="locate-outline"></ion-icon> Ubicación actual</h2>
+      @if (gps.posicion(); as p) {
+        <dl class="datos">
+          <div><dt>Latitud</dt><dd id="lat">{{ n(p.coords.latitude, 6) }}</dd></div>
+          <div><dt>Longitud</dt><dd id="lng">{{ n(p.coords.longitude, 6) }}</dd></div>
+          <div><dt>Precisión</dt><dd id="acc">± {{ n(p.coords.accuracy, 0) }} m</dd></div>
+        </dl>
+        <p class="nota">Última lectura: {{ p.timestamp | date: 'HH:mm:ss' }}</p>
+      } @else {
+        <p class="nota">Aún no hay lectura. Pulsa «Obtener ubicación».</p>
+      }
+      <ion-button expand="block" (click)="gps.obtenerUbicacion()" [disabled]="gps.estado() === 'obteniendo'">
+        <ion-icon slot="start" name="locate-outline"></ion-icon>
+        {{ gps.estado() === 'obteniendo' ? 'Obteniendo…' : 'Obtener ubicación' }}
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Errores: permisos, GPS apagado o sin señal -->
+  @if (gps.error(); as e) {
+    <ion-card class="ubi-card error" role="alert">
+      <ion-card-content>
+        <h2><ion-icon name="warning-outline"></ion-icon> {{ e.titulo }}</h2>
+        <p>{{ e.detalle }}</p>
+        <ion-button fill="outline" size="small" (click)="gps.obtenerUbicacion()">Reintentar</ion-button>
+      </ion-card-content>
+    </ion-card>
+  }
+
+  <!-- 2. Mapa -->
+  <ion-card class="ubi-card">
+    <ion-card-content>
+      <h2><ion-icon name="navigate-outline"></ion-icon> Mapa</h2>
+      <div #mapa class="mapa"></div>
+      @if (tilesFallan) {
+        <p class="nota aviso">No se pudieron cargar los mosaicos del mapa: revisa tu conexión a internet. La ubicación sigue funcionando.</p>
+      }
+      <p class="nota">Toca el mapa para mover el centro de la geocerca.</p>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- 3. Rastreo continuo -->
+  <ion-card class="ubi-card">
+    <ion-card-content>
+      <h2><ion-icon name="radio-outline"></ion-icon> Rastreo continuo</h2>
+      <dl class="datos">
+        <div><dt>Estado</dt><dd>{{ gps.rastreando() ? 'Rastreando' : 'Detenido' }}</dd></div>
+        <div><dt>Actualizaciones</dt><dd>{{ gps.actualizaciones() }}</dd></div>
+        <div><dt>Recorrido</dt><dd>{{ formato(gps.distanciaRecorrida()) }}</dd></div>
+        <div><dt>Velocidad</dt><dd>{{ gps.posicion()?.coords?.speed != null ? n((gps.posicion()!.coords.speed! * 3.6), 1) + ' km/h' : '—' }}</dd></div>
+      </dl>
+      <div class="fila-botones">
+        <ion-button (click)="alternarRastreo()" [color]="gps.rastreando() ? 'danger' : 'primary'">
+          <ion-icon slot="start" [name]="gps.rastreando() ? 'stop-circle-outline' : 'radio-outline'"></ion-icon>
+          {{ gps.rastreando() ? 'Detener rastreo' : 'Iniciar rastreo' }}
+        </ion-button>
+        <ion-button fill="outline" (click)="gps.limpiarTrayectoria()">
+          <ion-icon slot="start" name="trash-outline"></ion-icon> Limpiar ruta
+        </ion-button>
+      </div>
+      <p class="nota">Usa watchPosition(): la posición se actualiza sola al moverte.</p>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- 4. Geofencing -->
+  <ion-card class="ubi-card" [class.dentro]="gps.dentro() === true" [class.fuera]="gps.dentro() === false">
+    <ion-card-content>
+      <h2><ion-icon name="location-outline"></ion-icon> Geocerca (Haversine)</h2>
+      @if (gps.centro(); as c) {
+        <dl class="datos">
+          <div><dt>Centro</dt><dd>{{ n(c.lat, 5) }}, {{ n(c.lng, 5) }}</dd></div>
+          <div><dt>Radio</dt><dd>{{ gps.radio() }} m</dd></div>
+          <div><dt>Distancia al centro</dt><dd id="dist">{{ gps.distanciaAlCentro() !== null ? formato(gps.distanciaAlCentro()!) : '—' }}</dd></div>
+        </dl>
+        <p class="veredicto" id="veredicto">
+          @if (gps.dentro() === null) { Obtén tu ubicación para evaluar la geocerca. }
+          @else if (gps.dentro()) { ✔ DENTRO de la zona }
+          @else { ✖ FUERA de la zona }
+        </p>
+      } @else {
+        <p class="nota">Define el centro con «Centro en mi ubicación» o tocando el mapa.</p>
+      }
+      <ion-range
+        label="Radio"
+        labelPlacement="start"
+        [min]="10"
+        [max]="1000"
+        [step]="10"
+        [pin]="true"
+        [value]="gps.radio()"
+        (ionInput)="cambiarRadio($event)"
+      ></ion-range>
+      <div class="fila-botones">
+        <ion-button fill="outline" (click)="gps.fijarCentroEnMiUbicacion()" [disabled]="!gps.posicion()">Centro en mi ubicación</ion-button>
+        <ion-button fill="clear" color="medium" (click)="gps.quitarCentro()" [disabled]="!gps.centro()">Quitar</ion-button>
+      </div>
+      @if (gps.eventos().length) {
+        <ul class="eventos">
+          @for (ev of gps.eventos(); track $index) {
+            <li><strong>{{ ev.hora }}</strong> · {{ ev.texto }}</li>
+          }
+        </ul>
+      }
+    </ion-card-content>
+  </ion-card>
+
+  <!-- 5. Sensor: acelerómetro -->
+  <ion-card class="ubi-card">
+    <ion-card-content>
+      <h2><ion-icon name="pulse-outline"></ion-icon> Acelerómetro</h2>
+      @if (mov.activo()) {
+        <dl class="datos">
+          <div><dt>X</dt><dd>{{ n(mov.aceleracion().x, 2) }}</dd></div>
+          <div><dt>Y</dt><dd>{{ n(mov.aceleracion().y, 2) }}</dd></div>
+          <div><dt>Z</dt><dd>{{ n(mov.aceleracion().z, 2) }}</dd></div>
+          <div><dt>Magnitud</dt><dd>{{ n(mov.magnitud(), 2) }} m/s²</dd></div>
+        </dl>
+        <p class="veredicto" [class.mueve]="mov.enMovimiento()">
+          {{ mov.enMovimiento() ? 'Dispositivo en movimiento' : 'Dispositivo quieto' }}
+        </p>
+        @if (mov.orientacion(); as o) {
+          <p class="nota">Orientación · α {{ n(o.alpha, 0) }}° · β {{ n(o.beta, 0) }}° · γ {{ n(o.gamma, 0) }}°</p>
+        }
+        @if (mov.sinDatos()) {
+          <p class="nota aviso">Este equipo no entrega datos del acelerómetro (es normal en una PC). Pruébalo en un teléfono.</p>
+        }
+      } @else {
+        <p class="nota">Sensor apagado. Actívalo y mueve el teléfono.</p>
+      }
+      @if (mov.mensaje(); as m) {
+        <p class="nota aviso">{{ m }}</p>
+      }
+      <ion-button expand="block" fill="outline" (click)="alternarSensor()">
+        {{ mov.activo() ? 'Apagar acelerómetro' : 'Activar acelerómetro' }}
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+</ion-content>
