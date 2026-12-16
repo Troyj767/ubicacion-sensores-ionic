@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.angular/
+.vscode/
+*.log
+# Proyecto nativo generado por `npx cap add android` (se regenera; ver README)
+android/build/
+android/.gradle/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
